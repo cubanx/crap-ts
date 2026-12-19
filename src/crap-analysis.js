@@ -1,15 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
-
 import ts from "typescript";
 
 import { calculateCrapScore } from "./crap-score.js";
 
-// TypeScript 7 has no `createSourceFile`; its AST lives behind the unstable API.
-const ts7Ast = ts.createSourceFile
-	? null
-	: await import("typescript/unstable/ast");
+const ts7Ast = ts.createSourceFile ? null : await import("typescript/ast");
 const defaultAdapter = ts7Ast
 	? { SyntaxKind: ts7Ast.SyntaxKind, forEachChild: forEachTs7Child }
 	: { SyntaxKind: ts.SyntaxKind, forEachChild: ts.forEachChild };
@@ -551,7 +544,11 @@ function forEachTs7Child(node, visitor) {
 	ts7Ast.visitEachChild(node, visitor, null);
 }
 
-async function parseSourceFile({ filePath, sourceFilePath, sourceText }) {
+export async function parseSourceFile({
+	filePath,
+	sourceFilePath,
+	sourceText,
+}) {
 	if (!ts7Ast) {
 		return ts.createSourceFile(
 			filePath,
@@ -561,30 +558,14 @@ async function parseSourceFile({ filePath, sourceFilePath, sourceText }) {
 		);
 	}
 
-	const { API } = await import("typescript/unstable/sync");
-	const temporaryDirectory = mkdtempSync(join(tmpdir(), "crap-ts-"));
-	const resolvedPath = join(
-		temporaryDirectory,
-		basename(sourceFilePath ?? filePath),
-	);
-
-	writeFileSync(resolvedPath, sourceText);
-
+	const { API } = await import("typescript/sync");
 	const api = new API();
-
 	try {
-		const snapshot = api.updateSnapshot({ openFiles: [resolvedPath] });
-		const project = snapshot.getDefaultProjectForFile(resolvedPath);
-		const sourceFile = project?.program.getSourceFile(resolvedPath);
-
-		if (!sourceFile) {
-			throw new Error(`Unable to parse TypeScript source file: ${filePath}`);
-		}
-
+		const file = api.createSourceFile(sourceFilePath ?? filePath, sourceText);
+		const sourceFile = file.sourceFile;
+		file.dispose();
 		return sourceFile;
 	} finally {
 		api.close();
-
-		rmSync(temporaryDirectory, { force: true, recursive: true });
 	}
 }

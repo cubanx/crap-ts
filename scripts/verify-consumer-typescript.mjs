@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const versions = process.env.TYPESCRIPT_VERSION
 	? [process.env.TYPESCRIPT_VERSION]
-	: ["5.9.3", "6.0.3", "7.0.2"];
+	: ["5.9.3", "6.0.3", "7.1.2"];
 
 for (const version of versions) {
 	verifyConsumerTypescript(version);
@@ -308,8 +308,6 @@ console.log(risks.length, evidence);
 	writeFileSync(
 		join(consumer, "api-check.mjs"),
 		`import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
 import ts from "typescript";
 import {
 \tanalyzeFileRisk,
@@ -350,20 +348,12 @@ if (ts.createSourceFile) {
 
 \tassert.equal(calculateCyclomaticComplexity(sourceFile.statements[0].body), 9);
 } else {
-\tconst { API } = await import("typescript/unstable/sync");
-\tconst apiSamplePath = join(process.cwd(), "api-sample.ts");
-
-\twriteFileSync(apiSamplePath, complexitySource);
-
+\tconst { API } = await import("typescript/sync");
 \tconst api = new API();
-
 \ttry {
-\t\tconst snapshot = api.updateSnapshot({ openFiles: [apiSamplePath] });
-\t\tconst sourceFile = snapshot
-\t\t\t.getDefaultProjectForFile(apiSamplePath)
-\t\t\t?.program.getSourceFile(apiSamplePath);
-
-\t\tassert.equal(calculateCyclomaticComplexity(sourceFile.statements[0].body), 9);
+\t\tconst file = api.createSourceFile("api-sample.ts", complexitySource);
+\t\tassert.equal(calculateCyclomaticComplexity(file.sourceFile.statements[0].body), 9);
+\t\tfile.dispose();
 \t} finally {
 \t\tapi.close();
 \t}
