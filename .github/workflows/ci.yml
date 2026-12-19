@@ -31,7 +31,7 @@ jobs:
         typescript:
           - 5.9.3
           - 6.0.3
-          - 7.0.2
+          - 7.1.2
     steps:
       - uses: actions/checkout@v5
 

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import ts from "typescript";
 import {
 	analyzeFileRisk,
 	analyzeSource,
 	calculateCyclomaticComplexity,
+	parseSourceFile,
 } from "../src/crap-analysis.js";
 
 const location = (line, start = 0, end = 100) => ({
@@ -239,10 +239,10 @@ test("classifies declaration-only modules as not executable", async () => {
 	assert.equal(await executable("function untested() { return true; }"), true);
 });
 
-test("calculates complexity for a function body node", () => {
-	const sourceFile = ts.createSourceFile(
-		"/tmp/example.ts",
-		`
+test("calculates complexity for a function body node", async () => {
+	const sourceFile = await parseSourceFile({
+		filePath: "/tmp/example.ts",
+		sourceText: `
 function choose(value, list) {
   while (value > 0) {
     value -= 1;
@@ -261,9 +261,7 @@ function choose(value, list) {
   return list.map((entry) => entry ? 1 : 0);
 }
 `,
-		ts.ScriptTarget.Latest,
-		true,
-	);
+	});
 
 	assert.equal(calculateCyclomaticComplexity(sourceFile.statements[0].body), 9);
 	assert.equal(calculateCyclomaticComplexity(sourceFile.statements[0]), 9);

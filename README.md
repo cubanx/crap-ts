@@ -17,7 +17,7 @@ Risky code plus weak tests, now with a name your manager will remember.
 - TypeScript source files (`.ts`, `.tsx`, `.mts`, `.cts`)
 - Istanbul-format `coverage-final.json` with statement and function maps:
   Vitest (V8 or Istanbul provider), Jest, nyc/Istanbul
-- Consumer-provided TypeScript versions `>=5.9 <8`, including TypeScript 7
+- Consumer-provided TypeScript versions `>=5.9 <7 || >=7.1 <8`
 - npm, Bun, pnpm, or any runner that can produce coverage before `crap-ts` reads
   it
 
@@ -409,7 +409,13 @@ The package root is the only entry point. These exports, and the types in
 
 Everything else under `src/` is internal and may change in any release.
 
-## Upgrading From 2.1
+## Upgrading to 3.0
+
+Version 3.0 adds support for TypeScript 7.1 and drops TypeScript 7.0.
+If you use TypeScript 7.0, upgrade to 7.1 or stay on `crap-ts` 2.1.1.
+TypeScript 5.9 and 6.x remain supported. Scores and the JSON schema do not change.
+
+## Upgrading From 2.1.0 to 2.1.1
 
 Scores and the JSON schema do not change. If an `include` pattern names a dot
 directory, such as `.railway/**`, the walk now enters it. A file there with no
